@@ -15,8 +15,21 @@ class NotificationService {
   static Future<void> initialize() async {
     OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
     OneSignal.initialize(_appId);
-    OneSignal.Notifications.requestPermission(true);
+    
+    // Demande initiale des permissions (peut être appelée au login pour plus d'impact)
+    await requestPermissions();
+    
     print('✅ OneSignal initialisé');
+  }
+
+  static Future<void> requestPermissions() async {
+    try {
+      // OneSignal gère la demande système
+      await OneSignal.Notifications.requestPermission(true);
+      print('✅ Permissions notifications demandées');
+    } catch (e) {
+      print('❌ Erreur demande permissions: $e');
+    }
   }
 
   static Future<void> login(String userId) async {
@@ -35,40 +48,21 @@ class NotificationService {
     required String message,
   }) async {
     try {
-      final url = Uri.parse(
-        'https://notification-app-jm3r.vercel.app/v1/notification/send-push/',
-      );
-
-      final body = {
-        'api_secret': _apiSecret,
-        'api_key': _apiKey,
-        'title': title,
-        'message': message,
-        'recipients': recipientUserId,
-        'use_external_ids': 'true',
-        'segments': '',
-        'additional_data': '',
-        'action_url': '',
-        'ttl': '',
-        'icon': '',
-      };
-
-      final response = await http.post(
-        url,
-        headers: {
-          'accept': 'application/json',
-          'Content-Type': 'application/x-www-form-urlencoded',
+      // On utilise désormais les Edge Functions de Supabase
+      // Le payload doit correspondre à ce que votre fonction attend
+      await SupabaseService.client.functions.invoke(
+        'send-push-notification',
+        body: {
+          'recipient_id': recipientUserId,
+          'title': title,
+          'message': message,
+          'sound': 'default', // On peut forcer le son ici si la fonction le gère
         },
-        body: body,
       );
-
-      if (response.statusCode == 200) {
-        print('✅ Notification draft envoyée avec succès');
-      } else {
-        print('❌ Erreur d\'envoi notification: ${response.body}');
-      }
+      
+      print('✅ Appel Edge Function réussi pour: $recipientUserId');
     } catch (e) {
-      print('❌ Exception envoi notification: $e');
+      print('❌ Erreur envoi via Supabase: $e');
     }
   }
 }

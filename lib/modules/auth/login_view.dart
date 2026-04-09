@@ -39,6 +39,9 @@ class _LoginViewState extends State<LoginView> {
       // Vérifier si le membre est validé
       final userId = SupabaseService.currentUser?.id;
       if (userId != null) {
+        // Demander les permissions système (Son + Notifs) après connexion réussie
+        await NotificationService.requestPermissions();
+        
         final membre = await SupabaseService.client
             .from('membres')
             .select('est_valide, role')
