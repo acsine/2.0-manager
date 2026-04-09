@@ -1,5 +1,6 @@
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'supabase_service.dart';
 
 class NotificationService {
   // Config OneSignal API
@@ -15,10 +16,10 @@ class NotificationService {
   static Future<void> initialize() async {
     OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
     OneSignal.initialize(_appId);
-    
-    // Demande initiale des permissions (peut être appelée au login pour plus d'impact)
+
+    // Demande initiale des permissions
     await requestPermissions();
-    
+
     print('✅ OneSignal initialisé');
   }
 
@@ -42,6 +43,31 @@ class NotificationService {
     print('✅ OneSignal logout effectué');
   }
 
+  /// Notifie tous les administrateurs
+  static Future<void> notifyAdmins({
+    required String title,
+    required String message,
+  }) async {
+    final adminIds = await SupabaseService.getAdminUserIds();
+    for (var id in adminIds) {
+      await sendPushNotification(
+        recipientUserId: id,
+        title: title,
+        message: message,
+      );
+    }
+  }
+
+  /// Notifie un membre spécifique qu'il n'est pas à jour
+  static Future<void> notifyNotUpToDate(String userId, String nom) async {
+    await sendPushNotification(
+      recipientUserId: userId,
+      title: 'Point de situation',
+      message:
+          'Bonjour $nom, votre solde est débiteur. Merci de vous mettre à jour.',
+    );
+  }
+
   static Future<void> sendPushNotification({
     required String recipientUserId,
     required String title,
@@ -56,10 +82,11 @@ class NotificationService {
           'recipient_id': recipientUserId,
           'title': title,
           'message': message,
-          'sound': 'default', // On peut forcer le son ici si la fonction le gère
+          'sound':
+              'default', // On peut forcer le son ici si la fonction le gère
         },
       );
-      
+
       print('✅ Appel Edge Function réussi pour: $recipientUserId');
     } catch (e) {
       print('❌ Erreur envoi via Supabase: $e');

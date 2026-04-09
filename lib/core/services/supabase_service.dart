@@ -23,4 +23,22 @@ class SupabaseService {
   // Stream d'authentification
   static Stream<AuthState> get authStateChanges =>
       client.auth.onAuthStateChange;
+
+  /// Récupère les user_id de tous les admins et super_admins
+  static Future<List<String>> getAdminUserIds() async {
+    try {
+      final res = await client
+          .from('membres')
+          .select('user_id')
+          .inFilter('role', ['admin', 'super_admin']);
+      
+      return (res as List)
+          .where((m) => m['user_id'] != null)
+          .map((m) => m['user_id'] as String)
+          .toList();
+    } catch (e) {
+      print('Erreur getAdminUserIds: $e');
+      return [];
+    }
+  }
 }
